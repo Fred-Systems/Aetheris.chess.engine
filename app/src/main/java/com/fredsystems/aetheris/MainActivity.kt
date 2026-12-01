@@ -722,7 +722,7 @@ private fun EnginePickerDialog(selectedEngine: String, onSelect: (String) -> Uni
                     Triple("aetheris_rapid", "Aetheris Rapid", "Fast-play profile using the enhanced Aetheris search core"),
                     Triple("morrow", "Morrow", "Independent Kotlin engine with its own search and evaluation architecture"),
                     Triple("caissa", "Caissa", "Independent Kotlin chess engine"),
-                    Triple("stockfish", "Stockfish", "Official downloadable Stockfish UCI engine")
+                    Triple("stockfish", "Stockfish", "Official Stockfish UCI engine bundled with Aetheris")
                 ).forEach { (id, title, description) ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
