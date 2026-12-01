@@ -716,11 +716,11 @@ private fun EnginePickerDialog(selectedEngine: String, onSelect: (String) -> Uni
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
+                    Triple("aetheris_classic", "Aetheris Classic · Default", "Default Aetheris engine; stable classical search profile"),
                     Triple("aetheris", "Aetheris Tactical", "More forcing search with static-exchange move ordering and tactical extensions"),
-                    Triple("morrow", "Morrow", "Independent Kotlin engine with its own search and evaluation architecture"),
-                    Triple("aetheris_classic", "Aetheris Classic", "Original stable classical search profile; default engine"),
-                    Triple("caissa", "Caissa", "Independent Kotlin chess engine"),
                     Triple("aetheris_rapid", "Aetheris Rapid", "Fast-play profile using the enhanced Aetheris search core"),
+                    Triple("morrow", "Morrow", "Independent Kotlin engine with its own search and evaluation architecture"),
+                    Triple("caissa", "Caissa", "Independent Kotlin chess engine"),
                     Triple("stockfish", "Stockfish", "Official downloadable Stockfish UCI engine")
                 ).forEach { (id, title, description) ->
                     Surface(
@@ -920,7 +920,7 @@ private fun NewGameDialog(
                 Spacer(Modifier.height(14.dp))
                 Text("Choose engine", fontSize = 12.sp, color = Color(0xFF9B93B8))
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("aetheris" to "Aetheris Tactical", "aetheris_classic" to "Aetheris Classic", "morrow" to "Morrow", "caissa" to "Caissa", "aetheris_rapid" to "Aetheris Rapid", "stockfish" to "Stockfish").forEach { (id, label) ->
+                    listOf("aetheris_classic" to "Aetheris Classic · Default", "aetheris" to "Aetheris Tactical", "aetheris_rapid" to "Aetheris Rapid", "morrow" to "Morrow", "caissa" to "Caissa", "stockfish" to "Stockfish").forEach { (id, label) ->
                         ModeChip(label, engine == id, Modifier.fillMaxWidth()) { engine = id }
                     }
                 }
