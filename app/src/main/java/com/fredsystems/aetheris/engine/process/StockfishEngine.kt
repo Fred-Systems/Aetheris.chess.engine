@@ -246,7 +246,7 @@ class StockfishEngine(private val context: Context) {
     fun stop() {
         val oldProcess = process
         val oldWriter = writer
-        runCatching { oldWriter?.write("quit\\n"); oldWriter?.flush() }
+        runCatching { oldWriter?.write("quit\n"); oldWriter?.flush() }
         runCatching {
             if (oldProcess?.waitFor(350, TimeUnit.MILLISECONDS) == false) {
                 oldProcess.destroy()
