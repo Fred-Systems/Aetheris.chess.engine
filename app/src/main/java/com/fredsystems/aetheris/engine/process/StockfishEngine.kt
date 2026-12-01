@@ -33,9 +33,40 @@ class StockfishEngine(private val context: Context) {
     @Volatile private var ready = false
 
     fun isInstalled(): Boolean = findBinary() != null
-    fun installedVersion(): String = File(engineRoot, "version.txt").takeIf { it.exists() }?.readText()?.trim().orEmpty()
+    fun installedVersion(): String = packagedVersion()
+        .ifBlank { File(engineRoot, "version.txt").takeIf { it.exists() }?.readText()?.trim().orEmpty() }
+
+    private fun packagedBinary(): File? =
+        File(context.applicationInfo.nativeLibraryDir, "libstockfish.so")
+            .takeIf { it.isFile && it.canExecute() && isElf(it) }
+
+    private fun packagedVersion(): String =
+        runCatching { context.assets.open("stockfish-version.txt").bufferedReader().use { it.readText().trim() } }
+            .getOrDefault("")
 
     suspend fun installLatest(onProgress: (String) -> Unit = {}): String = withContext(Dispatchers.IO) {
+        val bundled = packagedBinary()
+        if (bundled != null) {
+            val version = packagedVersion().ifBlank { "Bundled Stockfish" }
+            onProgress("Testing bundled Stockfish $version…")
+            try {
+                start(bundled)
+                send("position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+                send("go depth 2 movetime 500")
+                var move: String? = null
+                while (move == null) {
+                    val line = nextLine(10000)
+                    if (line.startsWith("bestmove ")) move = line.trim().split(Regex("\\\\s+")).getOrNull(1)
+                }
+                if (move == null || !move.matches(Regex("[a-h][1-8][a-h][1-8][qrbn]?"))) {
+                    error("Bundled Stockfish failed its legal-move startup test. Output: ${diagnosticOutput()}")
+                }
+            } finally {
+                stop()
+            }
+            onProgress("Stockfish $version passed its startup test and is ready")
+            return@withContext version
+        }
         onProgress("Checking the latest official Stockfish release…")
         val release = getJson("https://api.github.com/repos/official-stockfish/Stockfish/releases/latest")
         val tag = release.optString("tag_name").ifBlank { error("Stockfish release did not include a version tag") }
@@ -265,6 +296,7 @@ class StockfishEngine(private val context: Context) {
     }
 
     private fun findBinary(): File? {
+        packagedBinary()?.let { return it }
         val pathFile = File(engineRoot, "binary.path")
         val saved = pathFile.takeIf { it.exists() }?.readText()?.trim()?.let(::File)
         if (saved?.isFile == true) return saved
