@@ -80,6 +80,7 @@ class GameViewModel(private val context: Context) : ViewModel() {
     val analysisLines = mutableStateOf<List<EngineAnalysisLine>>(emptyList())
     val bestMoveUci = mutableStateOf<String?>(null)
     val analysisLoading = mutableStateOf(false)
+    val analysisStatus = mutableStateOf("")
     val nnueStatus = mutableStateOf("Checking neural network…")
     val pgnStatus = mutableStateOf("")
     val options = mutableStateOf(EngineOptions())
@@ -1105,6 +1106,25 @@ class GameViewModel(private val context: Context) : ViewModel() {
 
     fun isStockfishInstalled(): Boolean = stockfishEngine.isInstalled()
 
+    fun onStockfishInstalled() {
+        stockfishEngine.stop()
+        engineAvailable.value = when (settings.value.selectedEngine) {
+            "stockfish" -> true
+            "caissa", "morrow" -> true
+            else -> nativeEngineAvailable
+        }
+        if (settings.value.selectedEngine == "stockfish") {
+            nnueStatus.value = "Stockfish ${stockfishEngine.installedVersion()} installed · ready"
+        }
+        if (mode.value == PlayMode.PLAY) maybeEngineMove()
+        updateEvaluationAsync()
+        if (mode.value == PlayMode.ANALYSIS) {
+            analysisLines.value = emptyList()
+            bestAnalysisFen = ""
+            analyzePosition()
+        }
+    }
+
     fun analysisEngineId(): String =
         if (settings.value.analysisEngine == "auto") {
             if (stockfishEngine.isInstalled()) "stockfish" else "aetheris_classic"
@@ -1112,6 +1132,7 @@ class GameViewModel(private val context: Context) : ViewModel() {
 
     fun setAnalysisEngine(engine: String) {
         saveSettings(settings.value.copy(analysisEngine = engine))
+        analysisStatus.value = ""
         analysisLines.value = emptyList()
         bestMoveUci.value = null
         bestAnalysisFen = ""
@@ -1124,8 +1145,9 @@ class GameViewModel(private val context: Context) : ViewModel() {
         val fen = board.fen
         val requestedDepth = options.value.depth.coerceIn(1, 20)
         analysisLoading.value = true
+        analysisStatus.value = ""
         viewModelScope.launch {
-            val raw = withContext(Dispatchers.Default) {
+            val result = withContext(Dispatchers.Default) {
                 runCatching {
                     when (analysisEngineId()) {
                         "stockfish" -> stockfishEngine.analyze(fen, requestedDepth.coerceIn(1, 30), (5000 + requestedDepth * 500).coerceAtMost(20000), count.coerceIn(1, 5))
@@ -1145,8 +1167,12 @@ class GameViewModel(private val context: Context) : ViewModel() {
                             (5000 + requestedDepth * 500).coerceAtMost(15000), count.coerceIn(1, 5),
                             if (analysisEngineId() == "aetheris_classic") 0 else 1)
                     }
-                }.getOrDefault("")
+                }
             }
+            val raw = result.getOrDefault("")
+            analysisStatus.value = result.exceptionOrNull()?.let {
+                "Analysis failed: ${it.message ?: it.javaClass.simpleName}"
+            } ?: if (raw.isBlank()) "Engine returned no analysis lines." else ""
             if (board.fen == fen) {
                 val whiteToMove = fen.split(" ").getOrNull(1) != "b"
                 val parsed = raw.lineSequence().mapNotNull { row ->
