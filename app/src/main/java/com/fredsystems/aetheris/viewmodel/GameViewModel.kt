@@ -341,12 +341,17 @@ class GameViewModel(private val context: Context) : ViewModel() {
             LibPieceType.PAWN -> {
                 val direction = if (userSide == Side.WHITE) 1 else -1
                 val one = rank + direction
-                if (one in 0..7 && position.getPiece(LibSquare.squareAt(one * 8 + file)) == LibPiece.NONE) {
-                    addTarget(file, one)
-                    val startRank = if (userSide == Side.WHITE) 1 else 6
-                    val two = rank + 2 * direction
-                    if (rank == startRank && two in 0..7 &&
-                        position.getPiece(LibSquare.squareAt(two * 8 + file)) == LibPiece.NONE) addTarget(file, two)
+                if (one in 0..7) {
+                    val oneOccupant = position.getPiece(LibSquare.squareAt(one * 8 + file))
+                    if (oneOccupant == LibPiece.NONE || oneOccupant.pieceSide != userSide) {
+                        addTarget(file, one)
+                        val startRank = if (userSide == Side.WHITE) 1 else 6
+                        val two = rank + 2 * direction
+                        if (rank == startRank && two in 0..7) {
+                            val twoOccupant = position.getPiece(LibSquare.squareAt(two * 8 + file))
+                            if (twoOccupant == LibPiece.NONE || twoOccupant.pieceSide != userSide) addTarget(file, two)
+                        }
+                    }
                 }
                 addTarget(file - 1, one)
                 addTarget(file + 1, one)
