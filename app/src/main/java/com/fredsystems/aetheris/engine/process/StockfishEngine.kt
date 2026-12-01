@@ -295,6 +295,13 @@ class StockfishEngine(private val context: Context) {
         ready = false
     }
 
+    private fun isElf(file: File): Boolean = runCatching {
+        FileInputStream(file).use { input ->
+            input.read() == 0x7f && input.read() == 0x45 &&
+                input.read() == 0x4c && input.read() == 0x46
+        }
+    }.getOrDefault(false)
+
     private fun findBinary(): File? {
         packagedBinary()?.let { return it }
         val pathFile = File(engineRoot, "binary.path")
