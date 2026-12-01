@@ -63,7 +63,7 @@ class SimViewModel(private val context: Context) : ViewModel() {
         if (running.value) return
         val needsStockfish = modeA.equals("Stockfish", true) || modeB.equals("Stockfish", true)
         if (needsStockfish && !stockfishEngine.isInstalled()) {
-            status.value = "Stockfish is not installed. Download it from the app's opening-book / engine downloads first."
+            status.value = "Stockfish package is missing from this build. Reinstall the latest Aetheris APK."
             return
         }
         val needsNative = (!modeA.equals("Caissa", true) && !modeA.equals("Morrow", true) && !modeA.equals("Stockfish", true)) || (!modeB.equals("Caissa", true) && !modeB.equals("Morrow", true) && !modeB.equals("Stockfish", true))
