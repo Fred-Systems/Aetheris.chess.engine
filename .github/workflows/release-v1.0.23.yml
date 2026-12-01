@@ -16,6 +16,7 @@ on:
       - app/src/main/java/com/fredsystems/aetheris/ui/settings/SettingsScreen.kt
       - app/src/main/java/com/fredsystems/aetheris/ui/analysis/AnalysisScreen.kt
       - app/src/main/java/com/fredsystems/aetheris/engine/process/StockfishEngine.kt
+      - app/src/main/java/com/fredsystems/aetheris/updater/GitHubUpdater.kt
       - app/src/main/java/com/fredsystems/aetheris/viewmodel/GameViewModel.kt
   workflow_dispatch:
 
