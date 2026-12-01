@@ -212,15 +212,15 @@ select{background:#241e34;border:1px solid #352c4a;color:var(--text);padding:10p
         <h3>Multiple built-in chess engines</h3>
         <p>Aetheris Classic is the default Play and Engine Arena engine. The alternatives have distinct search implementations and playing profiles.</p>
         <ul>
+          <li><strong>Aetheris Classic</strong> — the original stable classical search profile and default engine; shown first in every engine picker.</li>
           <li><strong>Aetheris Tactical</strong> — the enhanced native search profile, with static-exchange move ordering and tactical extensions.</li>
-          <li><strong>Aetheris Classic</strong> — the original stable classical search profile and default engine.</li>
           <li><strong>Aetheris Rapid</strong> — the enhanced native engine configured for a faster move budget.</li>
           <li><strong>Morrow</strong> — an independently authored Kotlin engine with iterative-deepening principal-variation search, a transposition table, quiescence search, and its own evaluator. Its playing strength is still being benchmarked.</li>
           <li><strong>Caissa</strong> — a separate Kotlin engine with its own alpha-beta search.</li>
-          <li><strong>Stockfish</strong> — download the latest official Android build in the app; once installed, it can be selected for Play, either side of Engine Arena, and analysis.</li>
-          <li><strong>External UCI engines</strong> — manage compatible external engines from the External Engines area in Settings.</li>
+          <li><strong>Stockfish</strong> — the latest official Android build is bundled in the APK and runs from Android’s executable native-library directory. It can be selected for Play, either side of Engine Arena, and analysis.</li>
+          <li><strong>More free engines</strong> — Settings links to an Android UCI engine archive with ARM64/ARMv7 packages such as Arasan, Igel, Koivisto, Berserk and RubiChess. These are third-party downloads and are not yet integrated as selectable Aetheris engines.</li>
         </ul>
-        <p class="feature-note">Engine capabilities and strength vary; Morrow and Caissa are separate engines, not alternate names for Aetheris. The Analysis engine selector offers Auto, Aetheris Classic, Aetheris Tactical, Aetheris Rapid, Morrow, Caissa and Stockfish. Auto uses Stockfish when installed and Aetheris Classic otherwise.</p>
+        <p class="feature-note">Engine capabilities and strength vary; Morrow and Caissa are separate engines, not alternate names for Aetheris. The Analysis engine selector lists Aetheris Classic first, then Aetheris Tactical and Aetheris Rapid, followed by Morrow, Caissa, Stockfish and Auto. Auto uses the bundled Stockfish engine, falling back to Aetheris Classic if it is unavailable.</p>
       </article>
       <article class="feature-card">
         <h3>Playing strength & engine personality</h3>
@@ -261,7 +261,8 @@ select{background:#241e34;border:1px solid #352c4a;color:var(--text);padding:10p
         <h3>Advanced move input</h3>
         <ul>
           <li>Queue multiple sequential premoves, including repeated moves by the same piece.</li>
-          <li>Premove sequences execute in order after the engine replies; an illegal next move cancels the remaining queue.</li>
+          <li>Queue theoretical piece moves even when the current position makes them temporarily illegal, including moves affected by check or pins. Sliding pieces can queue along their movement rays.</li>
+          <li>Premove sequences execute in order after the engine replies; each move is checked against the real position, and an illegal next move cancels the remaining queue.</li>
           <li>Conditional moves let you preview hypothetical opponent moves and prepare your replies without changing the live board.</li>
           <li>Build multiple conditional opponent/reply sequences; tapping an unrelated empty square cancels the setup.</li>
           <li>Optional blindfold mode and experimental Chess960 starting positions.</li>
