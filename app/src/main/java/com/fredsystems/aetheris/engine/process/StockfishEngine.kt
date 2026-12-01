@@ -153,6 +153,7 @@ class StockfishEngine(private val context: Context) {
                 break
             }
         }
+        if (latest.isEmpty()) error("Stockfish finished analysis without a usable principal variation. Output: ${diagnosticOutput()}")
         return latest.values.joinToString("\n") { (pv, score) -> "$pv|$score" }
     }
 
