@@ -335,19 +335,19 @@ fun SettingsScreen(
             Text("Random good (default) varies among well-supported continuations. Top move always selects the most frequently played line. Unorthodox favors less common book lines. Aggressive favors active, centralizing and capture-oriented continuations where the book offers them.", color = Color(0xFF9B93B8), fontSize = 11.sp)
             Divider(color = Color(0xFF393248), modifier = Modifier.padding(vertical = 6.dp))
             Text("Stockfish engine", color = Color(0xFFF2EEFF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("Download the latest official Stockfish Android build. Once installed, Stockfish can be selected for Play or either side in Engine Arena.", color = Color(0xFF9B93B8), fontSize = 11.sp)
+            Text("Official Stockfish is bundled inside this APK and runs from Android’s executable native-library directory. Update Aetheris to receive a newer Stockfish build. It is available for Play, Analysis, and Engine Arena.", color = Color(0xFF9B93B8), fontSize = 11.sp)
             Text(stockfishStatus, color = Color(0xFFB9A8FF), fontSize = 11.sp)
             Button(
                 onClick = {
                     if (!stockfishDownloading) scope.launch {
                         stockfishDownloading = true
-                        stockfishStatus = "Checking Stockfish release…"
+                        stockfishStatus = "Testing bundled Stockfish…"
                         try {
                             val version = stockfish.installLatest { stockfishStatus = it }
                             stockfishStatus = "Stockfish $version installed and ready"
                             viewModel.onStockfishInstalled()
                         } catch (error: Exception) {
-                            stockfishStatus = "Stockfish download failed: ${error.message ?: error.javaClass.simpleName}"
+                            stockfishStatus = "Stockfish test failed: ${error.message ?: error.javaClass.simpleName}"
                         } finally {
                             stockfishDownloading = false
                         }
@@ -355,7 +355,7 @@ fun SettingsScreen(
                 },
                 enabled = !stockfishDownloading,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(if (stockfishDownloading) "Downloading Stockfish…" else if (stockfish.isInstalled()) "Update Stockfish" else "Download Stockfish") }
+            ) { Text(if (stockfishDownloading) "Testing Stockfish…" else "Test Stockfish") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { viewModel.downloadOpeningBook() }, modifier = Modifier.weight(1f)) { Text("Download public book") }
                 OutlinedButton(onClick = { openingBookPicker.launch(arrayOf("text/*", "application/octet-stream", "*/*")) }, modifier = Modifier.weight(1f)) { Text("Import TSV") }
