@@ -561,19 +561,19 @@ fun GameScreen(vm: GameViewModel, navController: androidx.navigation.NavControll
                     Text("Recommended · Download now", color = Color(0xFF7CDBA1), fontWeight = FontWeight.SemiBold)
                     Text(vm.openingBookStatus.value, color = Color(0xFF9B93B8), fontSize = 12.sp)
                     Divider(color = Color(0xFF393248), modifier = Modifier.padding(vertical = 4.dp))
-                    Text("You can also add Stockfish as an independent engine for Play or either side in Engine Arena.", color = Color(0xFF9B93B8), fontSize = 12.sp)
+                    Text("Stockfish is bundled with this Aetheris build and can be used for Play, Analysis, and either side in Engine Arena.", color = Color(0xFF9B93B8), fontSize = 12.sp)
                     Text(stockfishStatus, color = Color(0xFFB9A8FF), fontSize = 11.sp)
                     OutlinedButton(
                         onClick = {
                             if (!stockfishDownloading) downloadScope.launch {
                                 stockfishDownloading = true
-                                stockfishStatus = "Checking official Stockfish release…"
+                                stockfishStatus = "Testing bundled Stockfish…"
                                 try {
                                     val version = stockfish.installLatest { stockfishStatus = it }
                                     stockfishStatus = "Stockfish $version installed and ready"
                                     vm.onStockfishInstalled()
                                 } catch (error: Exception) {
-                                    stockfishStatus = "Stockfish download failed: ${error.message ?: error.javaClass.simpleName}"
+                                    stockfishStatus = "Stockfish test failed: ${error.message ?: error.javaClass.simpleName}"
                                 } finally {
                                     stockfishDownloading = false
                                 }
@@ -581,7 +581,7 @@ fun GameScreen(vm: GameViewModel, navController: androidx.navigation.NavControll
                         },
                         enabled = !stockfishDownloading,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (stockfishDownloading) "Downloading Stockfish…" else if (stockfish.isInstalled()) "Update Stockfish" else "Download Stockfish") }
+                    ) { Text(if (stockfishDownloading) "Testing Stockfish…" else "Test Stockfish") }
                 }
             },
             confirmButton = {
