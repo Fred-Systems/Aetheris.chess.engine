@@ -177,20 +177,20 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: aetheris-v1.0.31-release
+          name: aetheris-v1.0.32-release
           path: release-assets/*
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish v1.0.31 release
+      - name: Publish v1.0.32 release
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
-          tag_name: v1.0.31
-          name: Aetheris v1.0.31
+          tag_name: v1.0.32
+          name: Aetheris v1.0.32
           target_commitish: ${{ github.sha }}
           body: |
-            Aetheris v1.0.31 stability hotfix
+            Aetheris v1.0.32 stability hotfix
 
             - Fixed the launch-time startup workload by making the large Lichess opening database opt-in instead of automatically downloading and indexing it on first launch.
             - Deferred Engine Arena's native engine initialization until the user actually starts a match, avoiding competing native initialization during initial screen creation.
