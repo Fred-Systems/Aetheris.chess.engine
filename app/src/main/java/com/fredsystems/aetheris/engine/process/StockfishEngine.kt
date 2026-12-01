@@ -27,7 +27,6 @@ import java.util.concurrent.TimeUnit
 class StockfishEngine(private val context: Context) {
     private val engineRoot = File(context.filesDir, "engines/stockfish").apply { mkdirs() }
     private var process: Process? = null
-    private var reader: BufferedReader? = null
     private var writer: BufferedWriter? = null
     private var outputQueue: LinkedBlockingQueue<String>? = null
     private val recentOutput = ArrayDeque<String>()
@@ -169,33 +168,47 @@ class StockfishEngine(private val context: Context) {
         stop()
         val p = ProcessBuilder(binary.absolutePath)
             .directory(binary.parentFile)
-            .redirectErrorStream(true)
+            .redirectErrorStream(false)
             .start()
         process = p
         writer = BufferedWriter(OutputStreamWriter(p.outputStream))
-        reader = BufferedReader(InputStreamReader(p.inputStream))
+        // Capture this process's streams locally. An old reader thread must never
+        // dereference a shared field that may already point at a replacement process.
+        val processReader = BufferedReader(InputStreamReader(p.inputStream))
+        val errorReader = BufferedReader(InputStreamReader(p.errorStream))
         val queue = LinkedBlockingQueue<String>()
         outputQueue = queue
         recentOutput.clear()
         Thread({
             try {
                 while (true) {
-                    val line = reader?.readLine() ?: break
+                    val line = processReader.readLine() ?: break
                     synchronized(recentOutput) {
                         recentOutput.addLast(line)
                         while (recentOutput.size > 40) recentOutput.removeFirst()
                     }
                     queue.offer(line)
                 }
-            } catch (ignored: Exception) {
+            } catch (_: Exception) {
                 queue.offer("__UCI_EOF__")
             } finally {
                 queue.offer("__UCI_EOF__")
+                runCatching { processReader.close() }
             }
         }, "Stockfish-UCI-output").apply { isDaemon = true; start() }
+        Thread({
+            try {
+                while (errorReader.readLine() != null) { /* drain stderr */ }
+            } catch (_: Exception) {
+            } finally {
+                runCatching { errorReader.close() }
+            }
+        }, "Stockfish-stderr").apply { isDaemon = true; start() }
         ready = false
         send("uci")
         awaitLine("uciok")
+        send("setoption name Threads value 1")
+        send("setoption name Hash value 64")
         send("isready")
         awaitLine("readyok")
         ready = true
@@ -229,11 +242,22 @@ class StockfishEngine(private val context: Context) {
         out.flush()
     }
 
+    @Synchronized
     fun stop() {
-        runCatching { writer?.write("quit\n"); writer?.flush() }
-        runCatching { process?.destroy() }
+        val oldProcess = process
+        val oldWriter = writer
+        runCatching { oldWriter?.write("quit\\n"); oldWriter?.flush() }
+        runCatching {
+            if (oldProcess?.waitFor(350, TimeUnit.MILLISECONDS) == false) {
+                oldProcess.destroy()
+                if (!oldProcess.waitFor(350, TimeUnit.MILLISECONDS)) oldProcess.destroyForcibly()
+            }
+        }
+        runCatching { oldWriter?.close() }
+        runCatching { oldProcess?.inputStream?.close() }
+        runCatching { oldProcess?.errorStream?.close() }
+        runCatching { oldProcess?.outputStream?.close() }
         process = null
-        reader = null
         writer = null
         outputQueue?.offer("__UCI_EOF__")
         outputQueue = null
