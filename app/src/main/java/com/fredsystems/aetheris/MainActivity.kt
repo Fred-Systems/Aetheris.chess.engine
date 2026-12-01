@@ -571,6 +571,7 @@ fun GameScreen(vm: GameViewModel, navController: androidx.navigation.NavControll
                                 try {
                                     val version = stockfish.installLatest { stockfishStatus = it }
                                     stockfishStatus = "Stockfish $version installed and ready"
+                                    vm.onStockfishInstalled()
                                 } catch (error: Exception) {
                                     stockfishStatus = "Stockfish download failed: ${error.message ?: error.javaClass.simpleName}"
                                 } finally {
