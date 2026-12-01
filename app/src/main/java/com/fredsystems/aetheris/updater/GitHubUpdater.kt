@@ -15,10 +15,27 @@ class GitHubUpdater(private val context: Context) {
     private val client = OkHttpClient()
     private val repo = "Fred-Systems/Aetheris.chess.engine"
 
+    private fun preferredApkAsset(release: JSONObject): JSONObject? {
+        val assets = release.optJSONArray("assets") ?: return null
+        val preferredName = if (Build.SUPPORTED_ABIS.firstOrNull() == "armeabi-v7a") {
+            "Aetheris-armv7.apk"
+        } else {
+            "Aetheris.apk"
+        }
+        for (i in 0 until assets.length()) {
+            val asset = assets.getJSONObject(i)
+            if (asset.optString("name") == preferredName) return asset
+        }
+        // Older releases used one universal APK, so retain compatibility.
+        for (i in 0 until assets.length()) {
+            val asset = assets.getJSONObject(i)
+            if (asset.optString("name") == "Aetheris.apk" || asset.optString("name").endsWith(".apk")) return asset
+        }
+        return null
+    }
+
     suspend fun fetchLatest(): JSONObject? = withContext(Dispatchers.IO) {
-        // Do not depend on GitHub's mutable /releases/latest pointer: an older
-        // version-specific workflow can accidentally mark its old release latest.
-        // Pick the highest published stable semantic version from the release list.
+        // Select the newest stable release that has an APK for this device ABI.
         val url = "https://api.github.com/repos/$repo/releases?per_page=50"
         val req = Request.Builder()
             .url(url)
@@ -31,9 +48,7 @@ class GitHubUpdater(private val context: Context) {
             (0 until releases.length())
                 .map { releases.getJSONObject(it) }
                 .filter { !it.optBoolean("draft", true) && !it.optBoolean("prerelease", true) }
-                .filter { it.optJSONArray("assets")?.let { assets ->
-                    (0 until assets.length()).any { i -> assets.getJSONObject(i).optString("name").endsWith(".apk") }
-                } == true }
+                .filter { preferredApkAsset(it) != null }
                 .maxByOrNull { versionSortKey(it.optString("tag_name")) }
         }
     }
@@ -58,13 +73,7 @@ class GitHubUpdater(private val context: Context) {
         val tag = json.optString("tag_name")
         val remoteCode = tag.trimStart('v').replace(".", "").toLongOrNull() ?: 0L
         val isNewer = remoteCode > currentVersionCode()
-        val apkUrl = json.optJSONArray("assets")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val a = arr.getJSONObject(i)
-                if (a.optString("name").endsWith(".apk")) return@let a.optString("browser_download_url")
-            }
-            null
-        }
+        val apkUrl = preferredApkAsset(json)?.optString("browser_download_url")
         Pair(isNewer, apkUrl)
     }
 
