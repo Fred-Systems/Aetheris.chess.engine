@@ -290,11 +290,11 @@ private fun EngineSetupCard(
 private fun EngineModePicker(current: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     val options = listOf(
+        "PureClassical" to "Aetheris Classic · Default",
         "AetherisStrong" to "Aetheris Tactical",
-        "PureClassical" to "Aetheris Classic",
+        "AetherisRapid" to "Aetheris Rapid",
         "Morrow" to "Morrow (Independent)",
         "Caissa" to "Caissa",
-        "AetherisRapid" to "Aetheris Rapid",
         "Stockfish" to "Stockfish (download required)"
     )
     Box(modifier) {
