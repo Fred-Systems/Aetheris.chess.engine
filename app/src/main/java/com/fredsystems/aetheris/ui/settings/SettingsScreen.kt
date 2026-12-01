@@ -356,6 +356,17 @@ fun SettingsScreen(
                 enabled = !stockfishDownloading,
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (stockfishDownloading) "Testing Stockfish…" else "Test Stockfish") }
+            Divider(color = Color(0xFF393248), modifier = Modifier.padding(vertical = 6.dp))
+            Text("More free Android engines", color = Color(0xFFF2EEFF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("The Android UCI engine archive also offers ARM64/ARMv7 builds of engines such as Arasan, Igel, Koivisto, Berserk, and RubiChess. These are third-party packages; they are not yet selectable inside Aetheris.", color = Color(0xFF9B93B8), fontSize = 11.sp)
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sourceforge.net/projects/chess-engines-for-android/files/")))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Browse free Android engine downloads") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { viewModel.downloadOpeningBook() }, modifier = Modifier.weight(1f)) { Text("Download public book") }
                 OutlinedButton(onClick = { openingBookPicker.launch(arrayOf("text/*", "application/octet-stream", "*/*")) }, modifier = Modifier.weight(1f)) { Text("Import TSV") }
