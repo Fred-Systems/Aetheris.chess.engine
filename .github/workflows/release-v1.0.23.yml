@@ -153,6 +153,7 @@ jobs:
           cp "$APK64" release-assets/Aetheris.apk
           cp "$APK32" release-assets/Aetheris-armv7.apk
           unzip -q "$APK64" 'lib/arm64-v8a/libaetheris_engine.so' 'lib/arm64-v8a/libaetheris_classical.so' -d release-assets/extracted
+          unzip -q "$APK32" 'lib/armeabi-v7a/libaetheris_engine.so' 'lib/armeabi-v7a/libaetheris_classical.so' -d release-assets/extracted
           test -f release-assets/extracted/lib/arm64-v8a/libaetheris_engine.so
           test -f release-assets/extracted/lib/arm64-v8a/libaetheris_classical.so
           for abi in arm64-v8a armeabi-v7a; do
