@@ -125,27 +125,34 @@ jobs:
           AETHERIS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle assembleRelease
 
-      - name: Verify APK signature and version
+      - name: Verify ABI APK signatures, versions, and bundled Stockfish
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/release -type f -name '*.apk' | head -n 1)"
-          test -n "$APK"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --verbose "$APK"
-          unzip -l "$APK" | grep -F "lib/arm64-v8a/libstockfish.so"
-          unzip -l "$APK" | grep -F "lib/armeabi-v7a/libstockfish.so"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -F "versionName='1.0.32'"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -F "versionCode='32'"
+          APK64="$(find app/build/outputs/apk/release -type f -name '*arm64-v8a*.apk' | head -n 1)"
+          APK32="$(find app/build/outputs/apk/release -type f -name '*armeabi-v7a*.apk' | head -n 1)"
+          test -n "$APK64" && test -n "$APK32"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          for APK in "$APK64" "$APK32"; do
+            "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+            "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "versionName='1.0.32'"
+            "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "versionCode='32'"
+            unzip -l "$APK" | grep -F "libstockfish.so"
+          done
+          unzip -l "$APK64" | grep -F "lib/arm64-v8a/libstockfish.so"
+          unzip -l "$APK32" | grep -F "lib/armeabi-v7a/libstockfish.so"
 
       - name: Prepare APK and classical UCI packages
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p release-assets/extracted release-assets/uci release-assets/classical
-          APK="$(find app/build/outputs/apk/release -type f -name '*.apk' | head -n 1)"
-          test -n "$APK"
-          cp "$APK" release-assets/Aetheris.apk
-          unzip -q "$APK" 'lib/*/libaetheris_engine.so' 'lib/*/libaetheris_classical.so' -d release-assets/extracted
+          APK64="$(find app/build/outputs/apk/release -type f -name '*arm64-v8a*.apk' | head -n 1)"
+          APK32="$(find app/build/outputs/apk/release -type f -name '*armeabi-v7a*.apk' | head -n 1)"
+          test -n "$APK64" && test -n "$APK32"
+          cp "$APK64" release-assets/Aetheris.apk
+          cp "$APK32" release-assets/Aetheris-armv7.apk
+          unzip -q "$APK64" 'lib/arm64-v8a/libaetheris_engine.so' 'lib/arm64-v8a/libaetheris_classical.so' -d release-assets/extracted
           test -f release-assets/extracted/lib/arm64-v8a/libaetheris_engine.so
           test -f release-assets/extracted/lib/arm64-v8a/libaetheris_classical.so
           for abi in arm64-v8a armeabi-v7a; do
@@ -223,7 +230,7 @@ jobs:
             - Engine match setup lets White and Black independently select Aetheris Classical or Caissa. Aetheris retains persona sliders; Caissa uses its own search.
 
             Release compatibility:
-            - Version code 32 / version name 1.0.32.
+            - Version code 32 / version name 1.0.32. The primary Aetheris.apk is the ARM64 build; Aetheris-armv7.apk is provided for 32-bit ARM devices.
             - This workflow requires the stable repository signing secrets and stops if any are missing. It will not publish a debug-signed APK.
             - Android can update an existing installation only if its signing certificate matches. Older debug-signed installs may need a one-time uninstall before installing this stable-key release.
           files: release-assets/*
