@@ -226,7 +226,6 @@ class GameViewModel(private val context: Context) : ViewModel() {
             if (uci.length < 4) return null
             val from = runCatching { LibSquare.valueOf(uci.take(2).uppercase()) }.getOrNull() ?: return null
             val to = runCatching { LibSquare.valueOf(uci.substring(2, 4).uppercase()) }.getOrNull() ?: return null
-            val candidates = draft.legalMoves().filter { it.from == from && it.to == to }
             val promo = uci.getOrNull(4)?.lowercaseChar() ?: 'q'
             val desired = when (promo) {
                 'n' -> LibPieceType.KNIGHT
@@ -234,15 +233,81 @@ class GameViewModel(private val context: Context) : ViewModel() {
                 'r' -> LibPieceType.ROOK
                 else -> LibPieceType.QUEEN
             }
-            val move = candidates.firstOrNull { it.promotion != LibPiece.NONE && it.promotion.pieceType == desired }
-                ?: candidates.firstOrNull { it.promotion == LibPiece.NONE }
-                ?: return null
-            if (!draft.doMove(move)) return null
-            // Skip the opponent's hypothetical reply while preserving a legal
-            // projected board for the next queued move by the same user.
-            if (!advanceProjectedTurn(draft)) return null
+            val legal = draft.legalMoves().firstOrNull {
+                it.from == from && it.to == to &&
+                    (it.promotion == LibPiece.NONE || it.promotion.pieceType == desired)
+            }
+            val applied = if (legal != null) draft.doMove(legal)
+                else applyProjectedPremove(draft, uci, userSide)
+            if (!applied || !advanceProjectedTurn(draft)) return null
         }
         return draft
+    }
+
+    // A queued move may be temporarily illegal because the current position has
+    // a pin, check, or an occupied enemy square that can change on the opponent's
+    // turn. Project the piece relocation in FEN so later queued moves can still be
+    // selected; the real board always validates each move before it is played.
+    private fun applyProjectedPremove(draft: Board, uci: String, userSide: Side): Boolean {
+        val from = runCatching { LibSquare.valueOf(uci.take(2).uppercase()) }.getOrNull() ?: return false
+        val to = runCatching { LibSquare.valueOf(uci.substring(2, 4).uppercase()) }.getOrNull() ?: return false
+        val fields = draft.fen.split(" ").toMutableList()
+        if (fields.size < 6) return false
+        val rows = Array(8) { mutableListOf<Char>() }
+        val fenRows = fields[0].split("/")
+        if (fenRows.size != 8) return false
+        for (row in 0..7) {
+            for (ch in fenRows[row]) {
+                if (ch.isDigit()) repeat(ch.digitToInt()) { rows[row].add('.') }
+                else rows[row].add(ch)
+            }
+            if (rows[row].size != 8) return false
+        }
+        val fromFile = from.file.ordinal
+        val toFile = to.file.ordinal
+        val fromRow = 7 - from.rank.ordinal
+        val toRow = 7 - to.rank.ordinal
+        val moving = rows[fromRow][fromFile]
+        if (moving == '.' || (moving.isUpperCase() != (userSide == Side.WHITE))) return false
+        val captured = rows[toRow][toFile]
+        if (captured != '.' && captured.isUpperCase() == (userSide == Side.WHITE)) return false
+        rows[fromRow][fromFile] = '.'
+        val promotion = uci.getOrNull(4)?.lowercaseChar()
+        rows[toRow][toFile] = if (moving.lowercaseChar() == 'p' &&
+            (to.rank.ordinal == 0 || to.rank.ordinal == 7)) {
+            when (promotion) { 'n' -> 'n'; 'b' -> 'b'; 'r' -> 'r'; else -> 'q' }
+                .let { if (userSide == Side.WHITE) it.uppercaseChar() else it }
+        } else moving
+        fields[0] = rows.joinToString("/") { row ->
+            val out = StringBuilder()
+            var empty = 0
+            row.forEach { ch ->
+                if (ch == '.') empty++ else {
+                    if (empty > 0) { out.append(empty); empty = 0 }
+                    out.append(ch)
+                }
+            }
+            if (empty > 0) out.append(empty)
+            out.toString()
+        }
+        var rights = fields[2]
+        if (moving == 'K') rights = rights.replace("K", "").replace("Q", "")
+        if (moving == 'k') rights = rights.replace("k", "").replace("q", "")
+        if (moving == 'R' && from == LibSquare.A1) rights = rights.replace("Q", "")
+        if (moving == 'R' && from == LibSquare.H1) rights = rights.replace("K", "")
+        if (moving == 'r' && from == LibSquare.A8) rights = rights.replace("q", "")
+        if (moving == 'r' && from == LibSquare.H8) rights = rights.replace("k", "")
+        if (captured == 'R' && to == LibSquare.A1) rights = rights.replace("Q", "")
+        if (captured == 'R' && to == LibSquare.H1) rights = rights.replace("K", "")
+        if (captured == 'r' && to == LibSquare.A8) rights = rights.replace("q", "")
+        if (captured == 'r' && to == LibSquare.H8) rights = rights.replace("k", "")
+        fields[2] = rights.ifEmpty { "-" }
+        fields[1] = if (userSide == Side.WHITE) "b" else "w"
+        fields[3] = "-"
+        fields[4] = if (moving.lowercaseChar() == 'p' || captured != '.') "0"
+            else ((fields[4].toIntOrNull() ?: 0) + 1).toString()
+        if (userSide == Side.BLACK) fields[5] = ((fields[5].toIntOrNull() ?: 1) + 1).toString()
+        return runCatching { draft.loadFromFen(fields.joinToString(" ")) }.isSuccess
     }
 
     // Advance the projected queue by one hypothetical opponent turn. Unlike chesslib's
@@ -257,6 +322,67 @@ class GameViewModel(private val context: Context) : ViewModel() {
         fields[4] = ((fields[4].toIntOrNull() ?: 0) + 1).toString()
         if (oldSide == "b") fields[5] = ((fields[5].toIntOrNull() ?: 1) + 1).toString()
         return runCatching { draft.loadFromFen(fields.joinToString(" ")) }.isSuccess
+    }
+
+    private fun premoveTargets(position: Board, from: LibSquare, userSide: Side): Set<Int> {
+        val piece = position.getPiece(from)
+        if (piece == LibPiece.NONE || piece.pieceSide != userSide) return emptySet()
+        val file = from.file.ordinal
+        val rank = from.rank.ordinal
+        val targets = linkedSetOf<Int>()
+        fun addTarget(f: Int, r: Int) {
+            if (f !in 0..7 || r !in 0..7) return
+            val target = LibSquare.squareAt(r * 8 + f)
+            val occupant = position.getPiece(target)
+            if (occupant == LibPiece.NONE || occupant.pieceSide != userSide) targets.add(target.ordinal)
+        }
+        when (piece.pieceType) {
+            LibPieceType.PAWN -> {
+                val direction = if (userSide == Side.WHITE) 1 else -1
+                val one = rank + direction
+                if (one in 0..7 && position.getPiece(LibSquare.squareAt(one * 8 + file)) == LibPiece.NONE) {
+                    addTarget(file, one)
+                    val startRank = if (userSide == Side.WHITE) 1 else 6
+                    val two = rank + 2 * direction
+                    if (rank == startRank && two in 0..7 &&
+                        position.getPiece(LibSquare.squareAt(two * 8 + file)) == LibPiece.NONE) addTarget(file, two)
+                }
+                addTarget(file - 1, one)
+                addTarget(file + 1, one)
+            }
+            LibPieceType.KNIGHT -> {
+                listOf(-2 to -1, -2 to 1, -1 to -2, -1 to 2, 1 to -2, 1 to 2, 2 to -1, 2 to 1)
+                    .forEach { (df, dr) -> addTarget(file + df, rank + dr) }
+            }
+            LibPieceType.BISHOP, LibPieceType.ROOK, LibPieceType.QUEEN -> {
+                val directions = when (piece.pieceType) {
+                    LibPieceType.BISHOP -> listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+                    LibPieceType.ROOK -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+                    else -> listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1, -1 to 0, 1 to 0, 0 to -1, 0 to 1)
+                }
+                directions.forEach { (df, dr) ->
+                    var f = file + df
+                    var r = rank + dr
+                    while (f in 0..7 && r in 0..7) {
+                        val target = LibSquare.squareAt(r * 8 + f)
+                        val occupant = position.getPiece(target)
+                        if (occupant != LibPiece.NONE && occupant.pieceSide == userSide) break
+                        targets.add(target.ordinal)
+                        // An enemy blocker may move during its turn, so keep
+                        // considering squares beyond it as theoretical premoves.
+                        f += df
+                        r += dr
+                    }
+                }
+            }
+            LibPieceType.KING -> {
+                for (df in -1..1) for (dr in -1..1) {
+                    if (df != 0 || dr != 0) addTarget(file + df, rank + dr)
+                }
+            }
+            else -> Unit
+        }
+        return targets
     }
 
     private fun handlePremoveClick(index: Int, userSide: Side) {
@@ -280,7 +406,7 @@ class GameViewModel(private val context: Context) : ViewModel() {
         if (selected == null) {
             val piece = projected.getPiece(sq)
             if (piece != LibPiece.NONE && piece.pieceSide == userSide) {
-                val targets = projected.legalMoves().filter { it.from == sq }.map { it.to.ordinal }.toSet()
+                val targets = premoveTargets(projected, sq, userSide)
                 boardState.value = boardState.value.copy(
                     selectedSquare = index,
                     legalTargets = targets,
@@ -294,20 +420,23 @@ class GameViewModel(private val context: Context) : ViewModel() {
             boardState.value = boardState.value.copy(selectedSquare = null, legalTargets = emptySet())
             return
         }
-        val candidates = projected.legalMoves().filter { it.from == from && it.to == sq }
-        val move = candidates.firstOrNull { it.promotion != LibPiece.NONE && it.promotion.pieceType == LibPieceType.QUEEN }
-            ?: candidates.firstOrNull()
-        if (move == null) {
+        val targets = premoveTargets(projected, from, userSide)
+        if (sq.ordinal !in targets) {
             val piece = projected.getPiece(sq)
             if (piece != LibPiece.NONE && piece.pieceSide == userSide) {
-                val targets = projected.legalMoves().filter { it.from == sq }.map { it.to.ordinal }.toSet()
-                boardState.value = boardState.value.copy(selectedSquare = index, legalTargets = targets)
+                boardState.value = boardState.value.copy(
+                    selectedSquare = index,
+                    legalTargets = premoveTargets(projected, sq, userSide)
+                )
             } else {
                 boardState.value = boardState.value.copy(selectedSquare = null, legalTargets = emptySet())
             }
             return
         }
-        val uci = move.toString().lowercase()
+        val movingPiece = projected.getPiece(from)
+        val promotion = if (movingPiece.pieceType == LibPieceType.PAWN &&
+            ((userSide == Side.WHITE && sq.rank.ordinal == 7) || (userSide == Side.BLACK && sq.rank.ordinal == 0))) "q" else ""
+        val uci = from.toString().lowercase() + sq.toString().lowercase() + promotion
         pendingPremoves.add(uci)
         boardState.value = boardState.value.copy(
             selectedSquare = null,
