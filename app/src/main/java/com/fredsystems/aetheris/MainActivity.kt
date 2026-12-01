@@ -646,7 +646,7 @@ fun GameScreen(vm: GameViewModel, navController: androidx.navigation.NavControll
                         },
                         enabled = !stockfishDownloading,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (stockfishDownloading) "Downloading Stockfish…" else if (stockfish.isInstalled()) "Update Stockfish" else "Download Stockfish") }
+                    ) { Text(if (stockfishDownloading) "Testing Stockfish…" else "Test Stockfish") }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { vm.downloadOpeningBook() }, modifier = Modifier.weight(1f)) { Text("Download Lichess") }
                         OutlinedButton(onClick = { bookImportLauncher.launch(arrayOf("text/*", "application/octet-stream", "*/*")) }, modifier = Modifier.weight(1f)) { Text("Import TSV") }
