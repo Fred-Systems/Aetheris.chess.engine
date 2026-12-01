@@ -110,14 +110,14 @@ class GameViewModel(private val context: Context) : ViewModel() {
             nativeEngineAvailable = true
             options.value = options.value.copy(mode = EngineMode.PURE_CLASSICAL)
             applyNativeOptions(options.value)
-            nnueStatus.value = when (settings.value.selectedEngine) { "morrow" -> "Morrow independent engine active"; "caissa" -> "Caissa Kotlin active"; "stockfish" -> if (stockfishEngine.isInstalled()) "Stockfish ${stockfishEngine.installedVersion()} active" else "Stockfish is not installed · download it in Settings"; "aetheris_rapid" -> "Aetheris Rapid active"; "aetheris_classic" -> "Aetheris Classic active"; else -> "Aetheris Tactical active" }
+            nnueStatus.value = when (settings.value.selectedEngine) { "morrow" -> "Morrow independent engine active"; "caissa" -> "Caissa Kotlin active"; "stockfish" -> if (stockfishEngine.isInstalled()) "Stockfish ${stockfishEngine.installedVersion()} active" else "Stockfish package unavailable in this build"; "aetheris_rapid" -> "Aetheris Rapid active"; "aetheris_classic" -> "Aetheris Classic active"; else -> "Aetheris Tactical active" }
         }.onFailure {
             nativeEngineAvailable = false
             engineAvailable.value = settings.value.selectedEngine == "caissa" || settings.value.selectedEngine == "morrow" || (settings.value.selectedEngine == "stockfish" && stockfishEngine.isInstalled())
             nnueStatus.value = when (settings.value.selectedEngine) {
                 "morrow" -> "Morrow independent engine active · native library not required"
                 "caissa" -> "Caissa Kotlin engine active"
-                "stockfish" -> if (stockfishEngine.isInstalled()) "Stockfish ${stockfishEngine.installedVersion()} active" else "Stockfish is not installed · download it in Settings"
+                "stockfish" -> if (stockfishEngine.isInstalled()) "Stockfish ${stockfishEngine.installedVersion()} active" else "Stockfish package unavailable in this build"
                 else -> "Native engine initialization failed"
             }
         }
