@@ -295,7 +295,7 @@ private fun EngineModePicker(current: String, onChange: (String) -> Unit, modifi
         "AetherisRapid" to "Aetheris Rapid",
         "Morrow" to "Morrow (Independent)",
         "Caissa" to "Caissa",
-        "Stockfish" to "Stockfish (download required)"
+        "Stockfish" to "Stockfish"
     )
     Box(modifier) {
         OutlinedButton(
