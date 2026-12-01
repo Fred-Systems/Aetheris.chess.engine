@@ -79,6 +79,7 @@ android {
         jniLibs {
             // Extract packaged UCI executables into the read-only nativeLibraryDir.
             useLegacyPackaging = true
+            keepDebugSymbols += "**/libstockfish.so"
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
