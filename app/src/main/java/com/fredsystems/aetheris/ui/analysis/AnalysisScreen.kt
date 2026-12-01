@@ -68,13 +68,13 @@ fun AnalysisScreen(viewModel: GameViewModel) {
         Text("Analysis engine", color = Color(0xFF9B93B8), style = MaterialTheme.typography.labelSmall)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
-                "auto" to "Auto",
-                "aetheris_classic" to "Aetheris Classic",
+                "aetheris_classic" to "Aetheris Classic · Default",
                 "aetheris" to "Aetheris Tactical",
                 "aetheris_rapid" to "Aetheris Rapid",
                 "morrow" to "Morrow",
                 "caissa" to "Caissa",
-                "stockfish" to "Stockfish"
+                "stockfish" to "Stockfish",
+                "auto" to "Auto"
             ).forEach { (id, label) ->
                 FilterChip(
                     selected = if (id == "auto") settings.analysisEngine == "auto" else activeEngine == id && settings.analysisEngine == id,
