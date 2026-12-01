@@ -176,6 +176,7 @@ fun AnalysisScreen(viewModel: GameViewModel) {
             Text(if (continuousAnalysis) "Pause continuous analysis" else "Resume continuous analysis")
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (viewModel.analysisStatus.value.isNotBlank()) Text(viewModel.analysisStatus.value, color = Color(0xFFE0B878), style = MaterialTheme.typography.bodySmall)
         if (lines.isEmpty() && !loading) Text("No lines returned. Resume analysis to retry.", style = MaterialTheme.typography.bodySmall)
         lines.forEachIndexed { i, line ->
             Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
