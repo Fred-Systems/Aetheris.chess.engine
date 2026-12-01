@@ -1,4 +1,4 @@
-// Release v1.0.31: stable repository signing is required for upgrade compatibility.
+// Release v1.0.32: Stockfish is packaged as an Android native executable so modern Android can launch it.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,8 +13,8 @@ android {
         applicationId = "com.fredsystems.aetheris"
         minSdk = 26
         targetSdk = 34
-        versionCode = 31
-        versionName = "1.0.31"
+        versionCode = 32
+        versionName = "1.0.32"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -76,6 +76,10 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // Extract packaged UCI executables into the read-only nativeLibraryDir.
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
