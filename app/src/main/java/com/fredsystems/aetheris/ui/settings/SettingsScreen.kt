@@ -395,7 +395,7 @@ fun SettingsScreen(
                 ModeChip("Caissa · Independent engine", settings.selectedEngine == "caissa", Modifier.fillMaxWidth()) {
                     viewModel.updateSettings(settings.copy(selectedEngine = "caissa"))
                 }
-                ModeChip("Stockfish (download required)", settings.selectedEngine == "stockfish", Modifier.fillMaxWidth()) {
+                ModeChip("Stockfish", settings.selectedEngine == "stockfish", Modifier.fillMaxWidth()) {
                     viewModel.updateSettings(settings.copy(selectedEngine = "stockfish"))
                 }
             }
