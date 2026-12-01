@@ -81,7 +81,7 @@ jobs:
                   stream = tf.extractfile(member)
                   if stream is None:
                       continue
-                  if stream.read(4) == b"\\x7fELF":
+                  if stream.read(4) == b"\x7fELF":
                       candidates.append(member)
               if not candidates:
                   raise SystemExit(f"No ELF executable found in {archive}")
@@ -93,10 +93,10 @@ jobs:
           print(f"Packaged Stockfish {abi}: {member.name} ({member.size} bytes)")
           PY
           done
-          printf '%s\\n' "$TAG" > app/src/main/assets/stockfish-version.txt
+          printf '%s\n' "$TAG" > app/src/main/assets/stockfish-version.txt
           curl -fsSL "https://raw.githubusercontent.com/official-stockfish/Stockfish/$TAG/Copying.txt" \
             -o app/src/main/assets/Stockfish-COPYING.txt
-          printf 'Official Stockfish source: https://github.com/official-stockfish/Stockfish/tree/%s\\n' "$TAG" \
+          printf 'Official Stockfish source: https://github.com/official-stockfish/Stockfish/tree/%s\n' "$TAG" \
             > app/src/main/assets/Stockfish-SOURCE.txt
           echo "Packaged official Stockfish $TAG for both supported ARM ABIs."
 
