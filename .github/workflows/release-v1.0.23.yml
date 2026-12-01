@@ -1,6 +1,6 @@
-name: Publish Aetheris v1.0.31 APK
+name: Publish Aetheris v1.0.32 APK
 # Build the hotfix directly from current main and verify its stable signature and version before publishing.
-# v1.0.31 includes Lichess ECO TSV PGN-to-UCI indexing with corrected Kotlin tab parsing, SAN-to-UCI conversion, persistent book disable/remove behavior, direct engine selectors, and a fixed non-scrolling Play viewport, downloadable/importable book controls, best/random book selection, analysis arrows, and the independent Caissa Kotlin engine in Play, Analysis, and Engine Arena. Prior Notebook, ordered premove, conditional-move and board-layout changes are retained. Release requires the same stable Android signing secrets and verifies the APK signature/version before publishing.
+# v1.0.32 includes Lichess ECO TSV PGN-to-UCI indexing with corrected Kotlin tab parsing, SAN-to-UCI conversion, persistent book disable/remove behavior, direct engine selectors, and a fixed non-scrolling Play viewport, downloadable/importable book controls, best/random book selection, analysis arrows, and the independent Caissa Kotlin engine in Play, Analysis, and Engine Arena. Prior Notebook, ordered premove, conditional-move and board-layout changes are retained. Release requires the same stable Android signing secrets and verifies the APK signature/version before publishing.
 # Publish v1.0.31 from main with the final premove queue, board-based conditional setup, fixed board layout, and settings guidance and position-bound conditional-reply cleanup. Stable signing is mandatory; never publish a debug-signed update. Includes the latest Notebook, premove, engine-match, and settings updates. Final source snapshot, including the Notebook variation parser, analysis lifecycle, and live Notebook refresh fixes; release attempt restarted after queued CI runs.
 
 on:
@@ -23,7 +23,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: aetheris-release-v1.0.31
+  group: aetheris-release-v1.0.32
   cancel-in-progress: true
 
 jobs:
@@ -52,6 +52,53 @@ jobs:
         uses: nttld/setup-ndk@v1
         with:
           ndk-version: r26b
+
+      - name: Package official Stockfish Android binaries for execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a app/src/main/assets
+          RELEASE_JSON="$RUNNER_TEMP/stockfish-release.json"
+          curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: Aetheris-CI" \
+            https://api.github.com/repos/official-stockfish/Stockfish/releases/latest -o "$RELEASE_JSON"
+          TAG="$(jq -r '.tag_name // empty' "$RELEASE_JSON")"
+          [[ -n "$TAG" ]] || { echo "::error::Official Stockfish release tag missing"; exit 1; }
+          for spec in "arm64-v8a:stockfish-android-arm64-universal.tar.gz" "armeabi-v7a:stockfish-android-armv7-neon.tar.gz"; do
+            ABI="${spec%%:*}"
+            ASSET="${spec#*:}"
+            URL="$(jq -r --arg name "$ASSET" '.assets[] | select(.name == $name) | .browser_download_url' "$RELEASE_JSON" | head -n 1)"
+            [[ -n "$URL" && "$URL" != "null" ]] || { echo "::error::Missing official Stockfish asset $ASSET"; exit 1; }
+            ARCHIVE="$RUNNER_TEMP/$ASSET"
+            curl -fL --retry 3 --retry-delay 2 "$URL" -o "$ARCHIVE"
+            python3 - "$ARCHIVE" "app/src/main/jniLibs/$ABI/libstockfish.so" "$ABI" <<'PY'
+          import pathlib, shutil, sys, tarfile, os
+          archive, output, abi = sys.argv[1:]
+          with tarfile.open(archive, "r:gz") as tf:
+              candidates = []
+              for member in tf.getmembers():
+                  if not member.isfile():
+                      continue
+                  stream = tf.extractfile(member)
+                  if stream is None:
+                      continue
+                  if stream.read(4) == b"\\x7fELF":
+                      candidates.append(member)
+              if not candidates:
+                  raise SystemExit(f"No ELF executable found in {archive}")
+              member = max(candidates, key=lambda item: item.size)
+              pathlib.Path(output).parent.mkdir(parents=True, exist_ok=True)
+              with tf.extractfile(member) as source, open(output, "wb") as target:
+                  shutil.copyfileobj(source, target)
+          os.chmod(output, 0o755)
+          print(f"Packaged Stockfish {abi}: {member.name} ({member.size} bytes)")
+          PY
+          done
+          printf '%s\\n' "$TAG" > app/src/main/assets/stockfish-version.txt
+          curl -fsSL "https://raw.githubusercontent.com/official-stockfish/Stockfish/$TAG/Copying.txt" \
+            -o app/src/main/assets/Stockfish-COPYING.txt
+          printf 'Official Stockfish source: https://github.com/official-stockfish/Stockfish/tree/%s\\n' "$TAG" \
+            > app/src/main/assets/Stockfish-SOURCE.txt
+          echo "Packaged official Stockfish $TAG for both supported ARM ABIs."
 
       - name: Configure and verify stable signing key
         shell: bash
@@ -85,8 +132,10 @@ jobs:
           APK="$(find app/build/outputs/apk/release -type f -name '*.apk' | head -n 1)"
           test -n "$APK"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -F "versionName='1.0.31'"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -F "versionCode='31'"
+          unzip -l "$APK" | grep -F "lib/arm64-v8a/libstockfish.so"
+          unzip -l "$APK" | grep -F "lib/armeabi-v7a/libstockfish.so"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -F "versionName='1.0.32'"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -F "versionCode='32'"
 
       - name: Prepare APK and classical UCI packages
         shell: bash
@@ -156,7 +205,8 @@ jobs:
 
             - Added an in-app installer for the latest official Stockfish Android release (ARM64 and ARMv7), with Stockfish available as a selectable UCI engine in Play and for either side in Engine Arena. The download is offered on first launch and beside the Lichess opening-book controls.
             - Replaced the Engine Arena side-engine popup dropdown with a dedicated selection dialog to avoid the nested popup interaction associated with the crash report.
-            - Reworked Stockfish UCI process management with a dedicated output reader, response timeouts, error diagnostics, and an install-time self-test that requires Stockfish to return a legal move before installation succeeds.
+            - Fixed the Android 10+ executable restriction by packaging official Stockfish ARM64 and ARMv7 binaries in the APK native-library directory. This is essential: downloaded executables in writable app storage cannot reliably be launched on modern Android.
+            - Reworked Stockfish UCI process management so each process owns its output reader, stderr cannot contaminate UCI protocol output, process restarts are isolated, and both startup and analysis require valid UCI results. The in-app Test Stockfish action verifies a real bestmove before reporting ready.
             - Added Stockfish multi-line analysis and an Analysis engine selector for Auto, Aetheris Classic, Aetheris Tactical, Aetheris Rapid, Morrow, Caissa, and Stockfish. Auto chooses Stockfish when installed and Aetheris Classic otherwise.
             - Set Aetheris Classic as the default Play and Engine Arena engine; renamed the enhanced tactical search profile to Aetheris Tactical.
             - Analysis now lets users play a different move from an earlier position without deleting the existing continuation. Saved side variations remain selectable in the move-branches list.
@@ -171,7 +221,7 @@ jobs:
             - Engine match setup lets White and Black independently select Aetheris Classical or Caissa. Aetheris retains persona sliders; Caissa uses its own search.
 
             Release compatibility:
-            - Version code 31 / version name 1.0.31.
+            - Version code 32 / version name 1.0.32.
             - This workflow requires the stable repository signing secrets and stops if any are missing. It will not publish a debug-signed APK.
             - Android can update an existing installation only if its signing certificate matches. Older debug-signed installs may need a one-time uninstall before installing this stable-key release.
           files: release-assets/*
