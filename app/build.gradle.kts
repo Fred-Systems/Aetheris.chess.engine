@@ -25,9 +25,6 @@ android {
         versionCode = 32
         versionName = "1.0.32"
 
-        ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-        }
         externalNativeBuild {
             cmake {
                 cppFlags += "-O3 -fno-exceptions -fno-rtti"
