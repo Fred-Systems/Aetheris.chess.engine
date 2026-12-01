@@ -368,22 +368,20 @@ fun SettingsScreen(
         SettingsCard("Engine") {
             Text("Built-in engine", color = Color(0xFFF2EEFF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                ModeChip("Aetheris Classic · Default", settings.selectedEngine == "aetheris_classic", Modifier.fillMaxWidth()) {
+                    viewModel.updateSettings(settings.copy(selectedEngine = "aetheris_classic"))
+                }
                 ModeChip("Aetheris Tactical", settings.selectedEngine == "aetheris", Modifier.fillMaxWidth()) {
                     viewModel.updateSettings(settings.copy(selectedEngine = "aetheris"))
+                }
+                ModeChip("Aetheris Rapid", settings.selectedEngine == "aetheris_rapid", Modifier.fillMaxWidth()) {
+                    viewModel.updateSettings(settings.copy(selectedEngine = "aetheris_rapid"))
                 }
                 ModeChip("Morrow · Independent engine", settings.selectedEngine == "morrow", Modifier.fillMaxWidth()) {
                     viewModel.updateSettings(settings.copy(selectedEngine = "morrow"))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModeChip("Aetheris Classic", settings.selectedEngine == "aetheris_classic", Modifier.weight(1f)) {
-                        viewModel.updateSettings(settings.copy(selectedEngine = "aetheris_classic"))
-                    }
-                    ModeChip("Caissa", settings.selectedEngine == "caissa", Modifier.weight(1f)) {
-                        viewModel.updateSettings(settings.copy(selectedEngine = "caissa"))
-                    }
-                }
-                ModeChip("Aetheris Rapid", settings.selectedEngine == "aetheris_rapid", Modifier.fillMaxWidth()) {
-                    viewModel.updateSettings(settings.copy(selectedEngine = "aetheris_rapid"))
+                ModeChip("Caissa · Independent engine", settings.selectedEngine == "caissa", Modifier.fillMaxWidth()) {
+                    viewModel.updateSettings(settings.copy(selectedEngine = "caissa"))
                 }
                 ModeChip("Stockfish (download required)", settings.selectedEngine == "stockfish", Modifier.fillMaxWidth()) {
                     viewModel.updateSettings(settings.copy(selectedEngine = "stockfish"))
