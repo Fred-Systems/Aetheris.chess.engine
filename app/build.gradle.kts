@@ -9,6 +9,15 @@ android {
     namespace = "com.fredsystems.aetheris"
     compileSdk = 34
 
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     defaultConfig {
         applicationId = "com.fredsystems.aetheris"
         minSdk = 26
