@@ -56,7 +56,7 @@ class StockfishEngine(private val context: Context) {
                 var move: String? = null
                 while (move == null) {
                     val line = nextLine(10000)
-                    if (line.startsWith("bestmove ")) move = line.trim().split(Regex("\\\\s+")).getOrNull(1)
+                    if (line.startsWith("bestmove ")) move = line.trim().split(Regex("\\s+")).getOrNull(1)
                 }
                 if (move == null || !move.matches(Regex("[a-h][1-8][a-h][1-8][qrbn]?"))) {
                     error("Bundled Stockfish failed its legal-move startup test. Output: ${diagnosticOutput()}")
