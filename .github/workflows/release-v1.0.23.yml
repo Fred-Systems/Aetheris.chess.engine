@@ -1,7 +1,7 @@
 name: Publish Aetheris v1.0.32 APK
 # Build the hotfix directly from current main and verify its stable signature and version before publishing.
 # v1.0.32 includes Lichess ECO TSV PGN-to-UCI indexing with corrected Kotlin tab parsing, SAN-to-UCI conversion, persistent book disable/remove behavior, direct engine selectors, and a fixed non-scrolling Play viewport, downloadable/importable book controls, best/random book selection, analysis arrows, and the independent Caissa Kotlin engine in Play, Analysis, and Engine Arena. Prior Notebook, ordered premove, conditional-move and board-layout changes are retained. Release requires the same stable Android signing secrets and verifies the APK signature/version before publishing.
-# Publish v1.0.31 from main with the final premove queue, board-based conditional setup, fixed board layout, and settings guidance and position-bound conditional-reply cleanup. Stable signing is mandatory; never publish a debug-signed update. Includes the latest Notebook, premove, engine-match, and settings updates. Final source snapshot, including the Notebook variation parser, analysis lifecycle, and live Notebook refresh fixes; release attempt restarted after queued CI runs.
+# Publish v1.0.32 with APK-bundled Stockfish for modern Android, reliable UCI process isolation, geometric premoves, and consistent engine-picker ordering. Stable signing is mandatory; never publish a debug-signed update.
 
 on:
   push:
@@ -210,6 +210,8 @@ jobs:
             - Added Stockfish multi-line analysis and an Analysis engine selector for Auto, Aetheris Classic, Aetheris Tactical, Aetheris Rapid, Morrow, Caissa, and Stockfish. Auto chooses Stockfish when installed and Aetheris Classic otherwise.
             - Set Aetheris Classic as the default Play and Engine Arena engine; renamed the enhanced tactical search profile to Aetheris Tactical.
             - Analysis now lets users play a different move from an earlier position without deleting the existing continuation. Saved side variations remain selectable in the move-branches list.
+            - Premove selection now accepts theoretically possible piece moves even when the current position makes them temporarily illegal (for example, a pinned piece or a king in check). Sliding pieces can queue along their movement rays; the real board checks legality after the opponent moves and cancels the remaining queue if the move still cannot be played.
+            - Reordered engine selection menus so Aetheris Classic (the default) is first, followed by Aetheris Tactical and Aetheris Rapid, then the other engines. The same order is used in Play, Analysis, Settings, and Engine Arena.
 
             Classical engine and reliability:
             - Removed the unvalidated NNUE weights from the APK and disabled neural evaluation. The app now uses the classical evaluator consistently and no longer offers Classical / NNUE / Hybrid mode switches. Caissa is a separate built-in alternative.
