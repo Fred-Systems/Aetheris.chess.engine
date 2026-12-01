@@ -801,7 +801,7 @@ class GameViewModel(private val context: Context) : ViewModel() {
     private fun startEngineSearch(force: Boolean) {
         if (settings.value.selectedEngine == "stockfish" && !stockfishEngine.isInstalled()) {
             engineAvailable.value = false
-            nnueStatus.value = "Stockfish is not installed · download it in Settings"
+            nnueStatus.value = "Stockfish package unavailable in this build"
             return
         }
         if (!engineAvailable.value && settings.value.selectedEngine != "caissa" && settings.value.selectedEngine != "morrow" && settings.value.selectedEngine != "stockfish") return
