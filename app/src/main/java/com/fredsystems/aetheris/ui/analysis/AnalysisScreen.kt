@@ -86,7 +86,7 @@ fun AnalysisScreen(viewModel: GameViewModel) {
         if (settings.analysisEngine == "auto") {
             Text(if (activeEngine == "stockfish") "Auto selected Stockfish because it is installed." else "Auto uses Aetheris until Stockfish is installed, then switches to Stockfish.", color = Color(0xFF9B93B8), style = MaterialTheme.typography.bodySmall)
         } else if (settings.analysisEngine == "stockfish" && !viewModel.isStockfishInstalled()) {
-            Text("Download Stockfish in Settings to use it for analysis.", color = Color(0xFFE0B878), style = MaterialTheme.typography.bodySmall)
+            Text("Stockfish is included in the APK; update Aetheris if the engine package is missing.", color = Color(0xFFE0B878), style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(4.dp))
         Text("Position ${index + 1} of $length · Evaluation ${if (evaluation >= 0) "+" else ""}${"%.2f".format(evaluation / 100.0)}", color = Color(0xFFD7D0EA), style = MaterialTheme.typography.bodyMedium)
